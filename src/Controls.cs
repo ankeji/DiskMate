@@ -109,7 +109,7 @@ namespace DiskMate
             if (border != Color.Transparent) Theme.StrokeRound(g, rect, Radius, border);
 
             bool hasIcon = !string.IsNullOrEmpty(Icon);
-            Size ts = TextRenderer.MeasureText(g, Text, Font, new Size(Width, Height), TextFormatFlags.NoPadding);
+            Size ts = TextRenderer.MeasureText(g, Text, Font, new Size(Width, Height), TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix);
             int iconW = hasIcon ? 16 : 0;
             int gap = hasIcon && Text.Length > 0 ? 8 : 0;
             int total = ts.Width + iconW + gap;
@@ -122,7 +122,7 @@ namespace DiskMate
             if (Text.Length > 0)
                 TextRenderer.DrawText(g, Text, Active ? Theme.Bold : Font,
                     new Rectangle(x, 0, Math.Max(4, Width - x - 6), Height), fg,
-                    TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis);
+                    TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
 
             if (Focused && Enabled)
                 Theme.StrokeRound(g, new Rectangle(1, 1, Width - 3, Height - 3), Radius - 1, Color.FromArgb(90, Theme.Primary));
@@ -169,7 +169,7 @@ namespace DiskMate
             IconPainter.Draw(g, new RectangleF(24, (Height - 17) / 2f, 17, 17), Icon, fg);
             TextRenderer.DrawText(g, Text, Active ? Theme.Bold : Font,
                 new Rectangle(52, 0, Width - 62, Height), fg,
-                TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis);
+                TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
         }
     }
 
@@ -493,7 +493,7 @@ namespace DiskMate
             Theme.FillRound(g, r, 10, Soft);
             IconPainter.Draw(g, new RectangleF(16, (Height - 18) / 2f, 18, 18), Kind == BannerKind.Warn ? "warning" : "check", Accent);
             TextRenderer.DrawText(g, Message, Theme.Base, new Rectangle(46, 0, Width - 92, Height), Accent,
-                TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis);
+                TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
 
             closeRect = new Rectangle(Width - 38, (Height - 22) / 2, 22, 22);
             if (hoverClose) Theme.FillRound(g, closeRect, 6, Color.FromArgb(30, Accent));
@@ -619,7 +619,7 @@ namespace DiskMate
             int arrowRoom = Theme.P(26);
             TextRenderer.DrawText(g, SelectedText, Font,
                 new Rectangle(Theme.P(12), 0, Math.Max(Theme.P(20), Width - arrowRoom - Theme.P(10)), Height),
-                fg, TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis);
+                fg, TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
 
             using (var pen = new Pen(fg, 1.6f))
             {
@@ -911,12 +911,12 @@ namespace DiskMate
                 }
                 var textRect = new Rectangle(r.Left + textLeft, r.Top, Math.Max(20, r.Width - textLeft - 8), r.Height);
                 TextRenderer.DrawText(g, it.Name, Theme.Base, textRect, Theme.Text,
-                    TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis);
+                    TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
             }
             else if (e.ColumnIndex == 1)
             {
                 TextRenderer.DrawText(g, it.Category, Theme.Small, new Rectangle(r.Left + 12, r.Top, r.Width - 20, r.Height), Theme.TextSub,
-                    TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis);
+                    TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
             }
             else if (e.ColumnIndex == 2)
             {

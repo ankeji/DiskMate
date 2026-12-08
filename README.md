@@ -246,7 +246,7 @@ api.base=http://192.168.1.10:8099
 
 ```
 DiskMate.exe --buildinfo
-version=1.1.2
+version=1.1.3
 channel=prod
 api=https://c.softinstall.top
 ```
@@ -259,7 +259,7 @@ DiskMate.exe --forcedeltest=D://某个文件   验证管理员权限强制删除
 DiskMate.exe --recycletest=D://某目录       验证回收站删除是否可用
 DiskMate.exe --announceprobe             打印公告 id / 更新时间 / 本地已读 / 这次会不会弹
 DiskMate.exe --authtest=邮箱|密码        真的走一遍 HTTP：验证码 → 登录 → /me → 刷新令牌
-DiskMate.exe --accountdialog=out.png|register   渲染账号弹窗（login / register / logged）
+DiskMate.exe --accountdialog=out.png|register   渲染账号弹窗（login / register / reset / resetcaptcha / logged）
 ```
 
 账号服务没启动也不影响清理功能，只是侧边栏显示「登录 / 注册」且点击会提示连不上。
@@ -415,6 +415,15 @@ case "mycache":
 - 更新只覆盖 exe 本体，`settings.ini` / 日志 / 用户数据都保留
 
 ## 十四、更新日志
+
+### v1.1.3（2026-12-08）
+
+- **新增「忘记密码」**：登录页按钮下方整行入口，忘了密码不必先登录，邮箱 → 6 位验证码 → 新密码，重置成功直接登录
+- 验证码 60 秒冷却，同邮箱请求过快触发 4 位图形码；重置后其它设备的登录状态全部吊销
+- 已登录页保留「重置密码」入口，邮箱自动填好，方便定期换密码
+- 中英（含繁体）全量文案，按钮宽度按语言自适应
+
+完整说明见 [docs/release-notes-v1.1.3.md](docs/release-notes-v1.1.3.md)。
 
 ### v1.1.2（2026-11-16）
 

@@ -900,6 +900,23 @@ account.identity.student|学生
 account.identity.worker|打工人
 account.identity.other|其他
 account.note|登录状态保存在本机，删除 %LOCALAPPDATA%\DiskMate\session.ini 即退出。
+account.forgot|忘记密码？用邮箱验证码重置
+account.newpass|新密码
+account.confirm|确认密码
+account.confirm.ph|再输入一次新密码
+account.reset.submit|重置密码并登录
+account.reset.back|返回登录
+account.reset.sending|正在发送验证码…
+account.reset.working|正在重置密码…
+account.reset.done|密码已重置，已自动登录
+account.reset.err.email|请先填写正确的邮箱
+account.reset.err.code|请填 6 位邮箱验证码
+account.reset.err.weak|密码至少 8 位，且要含字母和数字
+account.reset.err.match|两次输入的密码不一致
+account.reset.tip|重置密码后，其它设备上的登录会失效。
+account.captcha.refresh|图片验证码已刷新，请填入 4 位数字后再试
+account.captcha.need|请填写图片里的 4 位数字
+account.changepass|重置密码
 log.copy|复制全部
 log.open|打开日志目录
 log.clear|清空显示
@@ -1112,6 +1129,23 @@ account.identity.student|學生
 account.identity.worker|上班族
 account.identity.other|其他
 account.note|登入狀態保存在本機，刪除 %LOCALAPPDATA%\DiskMate\session.ini 即登出。
+account.forgot|忘記密碼？用信箱驗證碼重設
+account.newpass|新密碼
+account.confirm|確認密碼
+account.confirm.ph|再輸入一次新密碼
+account.reset.submit|重設密碼並登入
+account.reset.back|返回登入
+account.reset.sending|正在寄送驗證碼…
+account.reset.working|正在重設密碼…
+account.reset.done|密碼已重設，已自動登入
+account.reset.err.email|請先填寫正確的電子郵件
+account.reset.err.code|請填 6 位信箱驗證碼
+account.reset.err.weak|密碼至少 8 位，且要含字母和數字
+account.reset.err.match|兩次輸入的密碼不一致
+account.reset.tip|重設密碼後，其它裝置上的登入會失效。
+account.captcha.refresh|圖形驗證碼已更新，請填入 4 位數字後再試
+account.captcha.need|請填寫圖片裡的 4 位數字
+account.changepass|重設密碼
 log.copy|複製全部
 log.open|開啟日誌資料夾
 log.clear|清空顯示
@@ -1324,6 +1358,23 @@ account.identity.student|Student
 account.identity.worker|Worker
 account.identity.other|Other
 account.note|Login state is stored locally. Delete %LOCALAPPDATA%\DiskMate\session.ini to sign out.
+account.forgot|Forgot your password? Reset it by email
+account.newpass|New password
+account.confirm|Confirm password
+account.confirm.ph|Type the new password again
+account.reset.submit|Reset password & sign in
+account.reset.back|Back to sign in
+account.reset.sending|Sending code…
+account.reset.working|Resetting password…
+account.reset.done|Password reset. You are signed in.
+account.reset.err.email|Enter a valid email first
+account.reset.err.code|Enter the 6-digit code
+account.reset.err.weak|8+ chars with letters and digits
+account.reset.err.match|The two passwords do not match
+account.reset.tip|Resetting the password signs you out on other devices.
+account.captcha.refresh|Captcha refreshed. Enter the 4 digits above and try again.
+account.captcha.need|Enter the 4 digits shown in the image
+account.changepass|Reset password
 log.copy|Copy all
 log.open|Open log folder
 log.clear|Clear view

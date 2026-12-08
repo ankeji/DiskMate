@@ -116,10 +116,12 @@ namespace DiskMate
         private readonly int W = Theme.P(430);
 
         private FlatButton tabLogin, tabRegister;
-        private Panel loginPanel, registerPanel, loggedPanel;
+        private Panel loginPanel, registerPanel, resetPanel, loggedPanel;
 
         private FlatInput lgEmail, lgPass;
         private FlatButton lgSubmit;
+        /// <summary>登录页「忘记密码？」入口（邮箱输入框行右侧，点击切到找回密码面板）</summary>
+        private Label lgForgot;
 
         private FlatInput rgEmail, rgNickname, rgPass, rgMailCode;
         private ComboBox rgIdentity;
@@ -127,6 +129,15 @@ namespace DiskMate
         private Label rgEmailLbl, rgNickLbl, rgIdLbl, rgMailLbl, rgPassLbl;
         /// <summary>验证码那一行右侧的小字提示（垃圾邮件），常驻显示</summary>
         private Label rgMailHint;
+
+        // 找回密码面板：邮箱 → 验证码 → 新密码 →（确认）→ 重置
+        private FlatInput rsEmail, rsCode, rsPass, rsConfirm;
+        private FlatButton rsSendCode, rsSubmit, rsBack;
+        private Label rsEmailLbl, rsCodeLbl, rsCodeHint, rsPassLbl, rsConfirmLbl;
+        private Panel rsCapRow;
+        private PictureBox rsCapImage;
+        private FlatInput rsCapCode;
+        private string rsCapId;
 
         // 图形验证码：平时隐藏，服务端判定“发码过于频繁/登录失败过多”时才显示
         private Panel lgCapRow, rgCapRow;
@@ -138,6 +149,8 @@ namespace DiskMate
         private Label loggedEmail;
         private System.Windows.Forms.Timer cooldown;
         private int cooldownLeft;
+        /// <summary>当前处于「重新获取({0}s)」倒计时的按钮（注册页或找回密码页，同一时刻只有一个）</summary>
+        private FlatButton cdBtn;
 
         private bool busy;
 
@@ -188,6 +201,7 @@ namespace DiskMate
 
             BuildLoginPanel();
             BuildRegisterPanel();
+            BuildResetPanel();
             BuildLoggedPanel();
 
             status = new Label();
@@ -211,6 +225,19 @@ namespace DiskMate
 
             lgEmail = AddInput(loginPanel, I18n.T("account.email"), Theme.P(28), I18n.T("account.email.ph"), false);
             lgPass = AddInput(loginPanel, I18n.T("account.password"), Theme.P(96), I18n.T("account.login.pass.ph"), true);
+
+            // 「忘记密码？」单独一行放在登录按钮下方：忘了密码的人第一眼就要看到，
+            // 贴在标签右侧的小字实际没人会注意
+            lgForgot = new Label();
+            lgForgot.AutoSize = false;
+            lgForgot.TextAlign = ContentAlignment.MiddleCenter;
+            lgForgot.Font = Theme.Small;
+            lgForgot.ForeColor = Theme.Primary;
+            lgForgot.Cursor = Cursors.Hand;
+            lgForgot.Text = I18n.T("account.forgot");
+            lgForgot.Bounds = new Rectangle(Theme.P(30), Theme.P(224), W - Theme.P(60), Theme.P(24));
+            lgForgot.Click += delegate { if (!busy) ShowReset(); };
+            loginPanel.Controls.Add(lgForgot);
 
             lgCapRow = MakeCapRow(loginPanel, 160, out lgCapImage, out lgCapCode);
             lgCapImage.Click += delegate { if (!busy) LoadNumericCaptcha(lgCapImage, delegate(string id) { lgCapId = id; }); };
@@ -268,7 +295,8 @@ namespace DiskMate
             if (lgCapRow == null) return;
             lgCapRow.Visible = show;
             lgSubmit.Top = Theme.P(show ? 234 : 176);
-            loginPanel.Height = Theme.P(show ? 302 : 280);
+            if (lgForgot != null) lgForgot.Top = Theme.P(show ? 282 : 224);
+            loginPanel.Height = Theme.P(show ? 312 : 256);
             if (!show) { lgCapId = null; lgCapCode.Value = ""; lgCapImage.Image = null; }
         }
 
@@ -426,6 +454,138 @@ namespace DiskMate
             registerPanel.Height = Theme.P(336 + dy);
         }
 
+        /// <summary>
+        /// 找回密码面板：邮箱 → 邮箱验证码 → 新密码 → 确认新密码。
+        /// 图形验证码的插入方式与注册页一致（紧贴邮箱下方，dy=68）。
+        /// </summary>
+        private void BuildResetPanel()
+        {
+            resetPanel = new Panel();
+            resetPanel.BackColor = Theme.Surface;
+            resetPanel.Location = new Point(0, Theme.P(130));
+            resetPanel.Size = new Size(W, Theme.P(336));
+
+            // 1) 邮箱 + 右侧「获取验证码」
+            rsEmailLbl = SectionLabel(I18n.T("account.email"), Theme.P(0));
+            resetPanel.Controls.Add(rsEmailLbl);
+
+            rsEmail = new FlatInput();
+            rsEmail.Placeholder = I18n.T("account.email.ph");
+            rsEmail.Bounds = new Rectangle(Theme.P(30), Theme.P(20), W - Theme.P(60) - Theme.P(114) - Theme.P(12), Theme.P(38));
+            resetPanel.Controls.Add(rsEmail);
+
+            rsSendCode = new FlatButton();
+            rsSendCode.Kind = BtnKind.Secondary;
+            rsSendCode.Text = I18n.T("account.sendcode");
+            rsSendCode.Size = new Size(Theme.P(114), Theme.P(38));
+            rsSendCode.Location = new Point(W - Theme.P(30) - Theme.P(114), Theme.P(20));
+            rsSendCode.Click += delegate { DoSendResetCode(); };
+            resetPanel.Controls.Add(rsSendCode);
+
+            // 2) 邮箱验证码（图形验证码出现时整段下移）
+            rsCodeLbl = SectionLabel(I18n.T("account.mailcode"), Theme.P(62));
+            resetPanel.Controls.Add(rsCodeLbl);
+
+            rsCode = new FlatInput();
+            rsCode.Placeholder = I18n.T("account.mailcode.ph");
+            rsCode.Box.MaxLength = 6;
+            rsCode.Bounds = new Rectangle(Theme.P(30), Theme.P(82), W - Theme.P(60), Theme.P(38));
+            resetPanel.Controls.Add(rsCode);
+
+            rsCodeHint = new Label();
+            rsCodeHint.AutoSize = false;
+            rsCodeHint.TextAlign = ContentAlignment.MiddleRight;
+            rsCodeHint.Font = Theme.Small;
+            rsCodeHint.ForeColor = Theme.TextFaint;
+            rsCodeHint.Text = I18n.T("account.mailcode.hint");
+            rsCodeHint.Bounds = new Rectangle(W - Theme.P(30) - Theme.P(240), Theme.P(62), Theme.P(240), Theme.P(18));
+            resetPanel.Controls.Add(rsCodeHint);
+
+            // 3) 新密码 + 确认新密码
+            rsPassLbl = SectionLabel(I18n.T("account.newpass"), Theme.P(124));
+            resetPanel.Controls.Add(rsPassLbl);
+
+            rsPass = new FlatInput();
+            rsPass.Placeholder = I18n.T("account.pass.ph");
+            rsPass.Password = true;
+            rsPass.Bounds = new Rectangle(Theme.P(30), Theme.P(144), W - Theme.P(60), Theme.P(38));
+            resetPanel.Controls.Add(rsPass);
+
+            rsConfirmLbl = SectionLabel(I18n.T("account.confirm"), Theme.P(186));
+            resetPanel.Controls.Add(rsConfirmLbl);
+
+            rsConfirm = new FlatInput();
+            rsConfirm.Placeholder = I18n.T("account.confirm.ph");
+            rsConfirm.Password = true;
+            rsConfirm.Bounds = new Rectangle(Theme.P(30), Theme.P(206), W - Theme.P(60), Theme.P(38));
+            resetPanel.Controls.Add(rsConfirm);
+
+            // 4) 图形验证码（默认隐藏）
+            rsCapRow = MakeCapRow(resetPanel, 62, out rsCapImage, out rsCapCode);
+            rsCapImage.Click += delegate { if (!busy) LoadNumericCaptcha(rsCapImage, delegate(string id) { rsCapId = id; }); };
+
+            rsSubmit = new FlatButton();
+            rsSubmit.Kind = BtnKind.Primary;
+            rsSubmit.Text = I18n.T("account.reset.submit");
+            rsSubmit.Size = new Size(W - Theme.P(60), Theme.P(40));
+            rsSubmit.Location = new Point(Theme.P(30), Theme.P(252));
+            rsSubmit.Click += delegate { DoResetPassword(); };
+            resetPanel.Controls.Add(rsSubmit);
+
+            rsBack = new FlatButton();
+            rsBack.Kind = BtnKind.Ghost;
+            rsBack.Text = I18n.T("account.reset.back");
+            rsBack.Size = new Size(Theme.P(120), Theme.P(32));
+            rsBack.Location = new Point(Theme.P(30), Theme.P(300));
+            rsBack.Click += delegate
+            {
+                if (busy) return;
+                if (Session.IsLoggedIn) ShowLogged(); else ShowLogin();   // 已登录进来改密码的，退回已登录页
+            };
+            resetPanel.Controls.Add(rsBack);
+
+            ReflowReset(false);
+            Controls.Add(resetPanel);
+        }
+
+        /// <summary>找回密码页重排：图形验证码出现时下方整体下移（与注册页同规则）</summary>
+        private void ReflowReset(bool showCaptcha)
+        {
+            if (resetPanel == null) return;
+            int dy = showCaptcha ? 68 : 0;
+
+            if (rsCapRow != null)
+            {
+                rsCapRow.SetBounds(0, Theme.P(62), W, Theme.P(70));
+                rsCapRow.Visible = showCaptcha;
+            }
+
+            rsCodeLbl.Top = Theme.P(62 + dy);
+            rsCodeHint.Top = Theme.P(62 + dy);
+            rsCode.SetBounds(Theme.P(30), Theme.P(82 + dy), W - Theme.P(60), Theme.P(38));
+
+            rsPassLbl.Top = Theme.P(124 + dy);
+            rsPass.SetBounds(Theme.P(30), Theme.P(144 + dy), W - Theme.P(60), Theme.P(38));
+
+            rsConfirmLbl.Top = Theme.P(186 + dy);
+            rsConfirm.SetBounds(Theme.P(30), Theme.P(206 + dy), W - Theme.P(60), Theme.P(38));
+
+            rsSubmit.Location = new Point(Theme.P(30), Theme.P(252 + dy));
+            rsBack.Location = new Point(Theme.P(30), Theme.P(300 + dy));
+            resetPanel.Height = Theme.P(336 + dy);
+        }
+
+        /// <summary>找回密码页显示/隐藏图形验证码，同时撑高弹窗、下移状态提示</summary>
+        private void ShowResetCaptcha(bool show)
+        {
+            if (rsCapRow == null) return;
+            ReflowReset(show);
+            status.Top = Theme.P(show ? 544 : 476);
+            ClientSize = new Size(W, Theme.P(show ? 598 : 530));
+            status.BringToFront();
+            if (!show) { rsCapId = null; rsCapCode.Value = ""; rsCapImage.Image = null; }
+        }
+
         private void BuildLoggedPanel()
         {
             loggedPanel = new Panel();
@@ -453,11 +613,24 @@ namespace DiskMate
             note.Text = I18n.T("account.note");
             loggedPanel.Controls.Add(note);
 
+            var resetBtn = new FlatButton();
+            resetBtn.Kind = BtnKind.Ghost;
+            resetBtn.Text = I18n.T("account.changepass");
+            resetBtn.Size = new Size(Theme.P(128), Theme.P(38));
+            resetBtn.Location = new Point(Theme.P(30), Theme.P(136));
+            resetBtn.Click += delegate
+            {
+                // 已登录时改密码：邮箱直接带过来，走同一套验证码流程
+                rsEmail.Value = Session.Email;
+                ShowReset();
+            };
+            loggedPanel.Controls.Add(resetBtn);
+
             var outBtn = new FlatButton();
             outBtn.Kind = BtnKind.Secondary;
             outBtn.Text = I18n.T("account.logout");
-            outBtn.Size = new Size(Theme.P(132), Theme.P(38));
-            outBtn.Location = new Point(Theme.P(30), Theme.P(136));
+            outBtn.Size = new Size(Theme.P(116), Theme.P(38));
+            outBtn.Location = new Point(Theme.P(168), Theme.P(136));
             outBtn.Click += delegate
             {
                 Session.Clear();
@@ -470,8 +643,8 @@ namespace DiskMate
             var closeBtn = new FlatButton();
             closeBtn.Kind = BtnKind.Primary;
             closeBtn.Text = I18n.T("account.close");
-            closeBtn.Size = new Size(W - Theme.P(30) - Theme.P(132) - Theme.P(30) - Theme.P(10), Theme.P(38));
-            closeBtn.Location = new Point(Theme.P(172), Theme.P(136));
+            closeBtn.Size = new Size(W - Theme.P(30) - Theme.P(294), Theme.P(38));
+            closeBtn.Location = new Point(Theme.P(294), Theme.P(136));
             closeBtn.Click += delegate { Close(); };
             loggedPanel.Controls.Add(closeBtn);
 
@@ -506,14 +679,24 @@ namespace DiskMate
         {
             loginPanel.Visible = panel == loginPanel;
             registerPanel.Visible = panel == registerPanel;
+            resetPanel.Visible = panel == resetPanel;
             loggedPanel.Visible = panel == loggedPanel;
             tabLogin.Visible = tabRegister.Visible = panel != loggedPanel;
 
             // 切走时把按需出现的图形验证码收起来，避免弹窗保持变高的状态
             if (panel != loginPanel) ShowLoginCaptcha(false);
             if (panel != registerPanel) ShowRegCaptcha(false);
+            if (panel != resetPanel) ShowResetCaptcha(false);
 
-            if (panel != loggedPanel)
+            if (panel == resetPanel)
+            {
+                // 找回密码不属于两个标签页，两个标签都置灰，避免误导
+                tabLogin.Kind = BtnKind.Ghost;
+                tabRegister.Kind = BtnKind.Ghost;
+                tabLogin.Invalidate();
+                tabRegister.Invalidate();
+            }
+            else if (panel != loggedPanel)
             {
                 tabLogin.Kind = loginSelected ? BtnKind.Primary : BtnKind.Ghost;
                 tabRegister.Kind = loginSelected ? BtnKind.Ghost : BtnKind.Primary;
@@ -525,6 +708,18 @@ namespace DiskMate
 
         private void ShowLogin() { ShowPanel(loginPanel, true); }
         private void ShowRegister() { ShowPanel(registerPanel, false); }
+
+        /// <summary>切到找回密码页，顺手把登录页已填的邮箱带过来</summary>
+        private void ShowReset()
+        {
+            ShowPanel(resetPanel, false);
+            if (rsEmail.Value.Length == 0) rsEmail.Value = lgEmail.Value;
+            rsCode.Value = "";
+            rsPass.Value = "";
+            rsConfirm.Value = "";
+            SetStatus(I18n.T("account.reset.tip"), false);
+            try { rsEmail.Box.Focus(); } catch { }
+        }
 
         private void ShowLogged()
         {
@@ -543,7 +738,10 @@ namespace DiskMate
             busy = value;
             lgSubmit.Enabled = !value;
             rgSubmit.Enabled = !value;
-            rgSendCode.Enabled = !value && cooldownLeft <= 0;
+            rgSendCode.Enabled = !value && !(cdBtn == rgSendCode && cooldownLeft > 0);
+            if (rsSubmit != null) rsSubmit.Enabled = !value;
+            if (rsSendCode != null) rsSendCode.Enabled = !value && !(cdBtn == rsSendCode && cooldownLeft > 0);
+            if (rsBack != null) rsBack.Enabled = !value;
         }
 
         // ------------------------------------------------------------ 发送邮箱验证码
@@ -560,11 +758,11 @@ namespace DiskMate
                 if (string.IsNullOrEmpty(rgCapId))
                 {
                     LoadNumericCaptcha(rgCapImage, delegate(string id) { rgCapId = id; });
-                    SetStatus("图片验证码已刷新，请填入 4 位数字后再点「获取验证码」", true);
+                    SetStatus(I18n.T("account.captcha.refresh"), true);
                     return;
                 }
                 cap = rgCapCode.Value.Trim();
-                if (cap.Length < 4) { SetStatus("请填写图片里的 4 位数字", true); return; }
+                if (cap.Length < 4) { SetStatus(I18n.T("account.captcha.need"), true); return; }
             }
 
             SetBusy(true);
@@ -593,7 +791,7 @@ namespace DiskMate
                     if (withCap) ShowRegCaptcha(false);
                     int cd = (int)MiniJson.Num(r.Data, "cooldown");
                     if (cd <= 0) cd = 60;
-                    StartCooldown(cd);
+                    StartCooldown(cd, rgSendCode);
                     string dev = r.DataStr("devCode");
                     SetStatus(dev.Length > 0
                         ? "开发模式验证码：" + dev + "（服务端未配置 SMTP 授权码，已写入 var/outbox）"
@@ -605,12 +803,14 @@ namespace DiskMate
             });
         }
 
-        private void StartCooldown(int seconds)
+        /// <summary>发码成功后的倒计时，target 是这个被倒计时锁住的按钮（注册页 / 找回密码页）</summary>
+        private void StartCooldown(int seconds, FlatButton target)
         {
+            cdBtn = target != null ? target : rgSendCode;
             cooldownLeft = seconds;
-            rgSendCode.Enabled = false;
-            rgSendCode.Text = I18n.F("account.resend", cooldownLeft);
-            rgSendCode.Invalidate();
+            cdBtn.Enabled = false;
+            cdBtn.Text = I18n.F("account.resend", cooldownLeft);
+            cdBtn.Invalidate();
             if (cooldown == null)
             {
                 cooldown = new System.Windows.Forms.Timer();
@@ -618,21 +818,116 @@ namespace DiskMate
                 cooldown.Tick += delegate
                 {
                     cooldownLeft--;
+                    FlatButton b = cdBtn;
+                    if (b == null) { cooldown.Stop(); return; }
                     if (cooldownLeft <= 0)
                     {
                         cooldown.Stop();
                         cooldownLeft = 0;
-                        rgSendCode.Text = I18n.T("account.sendcode");
-                        rgSendCode.Enabled = !busy;
+                        b.Text = I18n.T("account.sendcode");
+                        b.Enabled = !busy;
                     }
                     else
                     {
-                        rgSendCode.Text = I18n.F("account.resend", cooldownLeft);
+                        b.Text = I18n.F("account.resend", cooldownLeft);
                     }
-                    rgSendCode.Invalidate();
+                    b.Invalidate();
                 };
             }
             cooldown.Start();
+        }
+
+        // ------------------------------------------------------------ 找回密码
+        /// <summary>找回密码页发码：purpose=reset，未注册邮箱服务端静默返回（防枚举）</summary>
+        private void DoSendResetCode()
+        {
+            if (busy) return;
+            string email = rsEmail.Value.Trim();
+            if (email.Length == 0 || email.IndexOf('@') < 0) { SetStatus(I18n.T("account.reset.err.email"), true); return; }
+
+            bool withCap = rsCapRow != null && rsCapRow.Visible;
+            string cap = "";
+            if (withCap)
+            {
+                if (string.IsNullOrEmpty(rsCapId))
+                {
+                    LoadNumericCaptcha(rsCapImage, delegate(string id) { rsCapId = id; });
+                    SetStatus(I18n.T("account.captcha.refresh"), true);
+                    return;
+                }
+                cap = rsCapCode.Value.Trim();
+                if (cap.Length < 4) { SetStatus(I18n.T("account.captcha.need"), true); return; }
+            }
+
+            SetBusy(true);
+            SetStatus(I18n.T("account.reset.sending"), false);
+            Task.Factory.StartNew(delegate
+            {
+                string body = "{\"email\":\"" + Session.Escape(email) + "\",\"purpose\":\"reset\"";
+                if (withCap)
+                    body += ",\"numericId\":\"" + Session.Escape(rsCapId) + "\",\"numericCode\":\"" + Session.Escape(cap) + "\"";
+                body += "}";
+                ApiResult r = Api.Post("/api/auth/send-code", body, null);
+                Ui(delegate
+                {
+                    if (!r.Ok)
+                    {
+                        SetBusy(false);
+                        if (r.Status == 428 || r.Code == "CAPTCHA_REQUIRED")
+                        {
+                            ShowResetCaptcha(true);
+                            LoadNumericCaptcha(rsCapImage, delegate(string id) { rsCapId = id; });
+                            SetStatus(string.IsNullOrEmpty(r.Message)
+                                ? I18n.T("account.captcha.refresh")
+                                : r.Message + " · " + I18n.T("account.captcha.refresh"), true);
+                        }
+                        else SetStatus(r.Message, true);
+                        return;
+                    }
+                    if (withCap) ShowResetCaptcha(false);
+                    int cd = (int)MiniJson.Num(r.Data, "cooldown");
+                    if (cd <= 0) cd = 60;
+                    StartCooldown(cd, rsSendCode);
+                    string dev = r.DataStr("devCode");
+                    SetStatus(dev.Length > 0
+                        ? "开发模式验证码：" + dev + "（服务端未配置 SMTP 授权码，已写入 var/outbox）"
+                        : I18n.T("account.reset.tip") + "\n" + I18n.T("account.mailcode.hint"), false);
+                    SetBusy(false);
+                });
+            });
+        }
+
+        /// <summary>重置密码：成功后服务端直接下发新 token，这里自动登录</summary>
+        private void DoResetPassword()
+        {
+            if (busy) return;
+            string email = rsEmail.Value.Trim();
+            string code = rsCode.Value.Trim();
+            string p1 = rsPass.Value;
+            string p2 = rsConfirm.Value;
+            if (email.Length == 0 || email.IndexOf('@') < 0) { SetStatus(I18n.T("account.reset.err.email"), true); return; }
+            if (code.Length != 6) { SetStatus(I18n.T("account.reset.err.code"), true); return; }
+            if (p1.Length < 8) { SetStatus(I18n.T("account.reset.err.weak"), true); return; }
+            if (p1 != p2) { SetStatus(I18n.T("account.reset.err.match"), true); return; }
+
+            SetBusy(true);
+            SetStatus(I18n.T("account.reset.working"), false);
+            Task.Factory.StartNew(delegate
+            {
+                string body = "{\"email\":\"" + Session.Escape(email) +
+                              "\",\"code\":\"" + Session.Escape(code) +
+                              "\",\"password\":\"" + Session.Escape(p1) + "\"}";
+                ApiResult r = Api.Post("/api/auth/reset-password", body, null);
+                Ui(delegate
+                {
+                    SetBusy(false);
+                    if (!r.Ok) { SetStatus(r.Message, true); return; }
+                    Session.Apply(r.Data);
+                    if (Changed != null) Changed(this, EventArgs.Empty);
+                    ShowLogged();
+                    SetStatus(I18n.T("account.reset.done"), false);
+                });
+            });
         }
 
         // ------------------------------------------------------------ 注册 / 登录
@@ -686,11 +981,11 @@ namespace DiskMate
                 if (string.IsNullOrEmpty(lgCapId))
                 {
                     LoadNumericCaptcha(lgCapImage, delegate(string id) { lgCapId = id; });
-                    SetStatus("图片验证码已刷新，请填入 4 位数字后再登录", true);
+                    SetStatus(I18n.T("account.captcha.refresh"), true);
                     return;
                 }
                 cap = lgCapCode.Value.Trim();
-                if (cap.Length < 4) { SetStatus("请填写图片里的 4 位数字", true); return; }
+                if (cap.Length < 4) { SetStatus(I18n.T("account.captcha.need"), true); return; }
             }
 
             SetBusy(true);
@@ -777,7 +1072,14 @@ namespace DiskMate
             SetStatus("登录过于频繁，请先完成图形验证码", true);
         }
 
-        /// <summary>自检用：把弹窗渲染成 PNG（注册页 / 登录页 / 已登录页）</summary>
+        /// <summary>自检用：强制展开找回密码页的图形验证码（渲染布局用）</summary>
+        internal void PreviewResetCaptcha()
+        {
+            ShowReset();
+            ShowResetCaptcha(true);
+        }
+
+        /// <summary>自检用：把弹窗渲染成 PNG（注册页 / 登录页 / 已登录页 / 找回密码页）</summary>
         internal static void RenderTo(string path, string view)
         {
             try
@@ -795,6 +1097,8 @@ namespace DiskMate
                     if (view == "register") d.ShowRegister();
                     if (view == "regcap") d.PreviewRegisterCaptcha();
                     if (view == "logincap") d.PreviewLoginCaptcha();
+                    if (view == "reset") d.ShowReset();
+                    if (view == "resetcaptcha") d.PreviewResetCaptcha();
                     d.Show();
                     Application.DoEvents();
                     System.Threading.Thread.Sleep(600);
