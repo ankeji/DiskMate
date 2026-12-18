@@ -54,6 +54,18 @@ namespace DiskMate
 
     public partial class MainForm
     {
+        /// <summary>日志页「复制清理报告」按钮，宽度随语言变化。</summary>
+        private FlatButton btnLogReport;
+
+        /// <summary>日志页第 4 个按钮按当前语言文本自适应，避免英文/德文被截断。</summary>
+        private void FitLogReportButton()
+        {
+            if (btnLogReport == null) return;
+            btnLogReport.Width = Math.Max(Theme.P(150),
+                TextRenderer.MeasureText(btnLogReport.Text, btnLogReport.Font,
+                    new Size(int.MaxValue, int.MaxValue), TextFormatFlags.NoPadding).Width + Theme.P(40));
+        }
+
         // ============================================================ clean page
         private void BuildCleanPage()
         {
@@ -830,7 +842,7 @@ namespace DiskMate
                             {
                                 var dirInfo = new DirectoryInfo(d);
                                 if ((dirInfo.Attributes & FileAttributes.ReparsePoint) != 0) continue;
-                                if (SkipBigDir(dirInfo.Name)) continue;
+                                if (SkipBigDir(dirInfo.Name) || Exclusions.IsExcluded(d)) continue;
                                 stack.Push(d);
                             }
                             catch { }
@@ -1110,6 +1122,16 @@ namespace DiskMate
                 {
                     if (log.Length > 0) Log(log.ToString().TrimEnd());
                     Log(string.Format("大文件删除：{0}/{1} 个", gone, paths.Count));
+                    if (gone < paths.Count)
+                    {
+                        // 大文件可能是用户正在编辑的文档，这里只诊断、不主动结束进程
+                        string who = LockGuard.Describe(LockGuard.Running(LockGuard.CommonLockers));
+                        string tip = who.Length > 0
+                            ? I18n.F("big.locked", paths.Count - gone, who)
+                            : I18n.F("big.lockedNoProc", paths.Count - gone);
+                        Log(tip);
+                        ShowBanner(BannerKind.Warn, tip, 10);
+                    }
                     var remove = new List<ListViewItem>();
                     foreach (ListViewItem it in lvBig.Items) if (it.Checked) remove.Add(it);
                     foreach (ListViewItem it in remove) lvBig.Items.Remove(it);
@@ -1207,6 +1229,27 @@ namespace DiskMate
             b3.Click += delegate { txtLog.Clear(); };
             bar.Controls.Add(b3);
 
+            var b4 = new FlatButton();
+            b4.Kind = BtnKind.Secondary;
+            Txt(b4, "log.report");
+            b4.Icon = "list";
+            b4.Size = new Size(Theme.P(150), Theme.P(36));
+            b4.Location = new Point(Theme.P(378), Theme.P(4));
+            b4.Click += delegate
+            {
+                string r = ScanHistory.LatestReport(logDir);
+                if (r.Length == 0)
+                {
+                    ShowBanner(BannerKind.Warn, I18n.T("log.reportNone"), 5);
+                    return;
+                }
+                try { Clipboard.SetText(r); ShowBanner(BannerKind.Success, I18n.T("log.reportOk"), 4); }
+                catch { }
+            };
+            bar.Controls.Add(b4);
+            btnLogReport = b4;
+            FitLogReportButton();
+
             var card = new CardPanel();
             card.Padding = new Padding(Theme.P(1));
             card.FillColor = Color.FromArgb(26, 29, 34);
@@ -1240,7 +1283,7 @@ namespace DiskMate
         }
 
         // ============================================================ scan steps
-        private List<ScanStep> BuildScanSteps()
+        internal static List<ScanStep> BuildScanSteps()
         {
             string local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
             string roaming = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
@@ -1298,12 +1341,21 @@ namespace DiskMate
             }));
             steps.Add(new ScanStep("Chrome 缓存", delegate(List<CleanItem> l)
             {
-                AddDir(l, "chrome", "Chrome 缓存", "浏览器", CollectBrowserCache(Path.Combine(local, "Google", "Chrome", "User Data")), "需先完全退出 Chrome，否则会被占用");
+                AddDir(l, "chrome", "Chrome 缓存", "浏览器", CollectBrowserCache(Path.Combine(local, "Google", "Chrome", "User Data")), "需先完全退出 Chrome，否则会被占用", new[] { "chrome" });
             }));
             steps.Add(new ScanStep("Edge 缓存", delegate(List<CleanItem> l)
             {
-                AddDir(l, "edge", "Edge 缓存", "浏览器", CollectBrowserCache(Path.Combine(local, "Microsoft", "Edge", "User Data")), "需先完全退出 Edge");
+                AddDir(l, "edge", "Edge 缓存", "浏览器", CollectBrowserCache(Path.Combine(local, "Microsoft", "Edge", "User Data")), "需先完全退出 Edge", new[] { "msedge" });
             }));
+            // 已知应用的缓存目录白名单：一组一行，只认明确的 Cache 目录，不碰聊天记录/配置
+            foreach (AppCacheGroup g in AppCacheCatalog.Collect())
+            {
+                AppCacheGroup gg = g;
+                steps.Add(new ScanStep(I18n.T("item." + gg.Key + ".name", gg.Name), delegate(List<CleanItem> l)
+                {
+                    AddDir(l, gg.Key, gg.Name, gg.Cat, gg.Dirs, gg.Note, gg.Processes);
+                }));
+            }
             steps.Add(new ScanStep(I18n.T("step.gfx"), delegate(List<CleanItem> l)
             {
                 AddDir(l, "thumb", "缩略图 / 图标缓存", "临时", new[] { Path.Combine(local, "Microsoft", "Windows", "Explorer") }, "资源管理器会按需重建");
@@ -1373,7 +1425,7 @@ namespace DiskMate
             return steps;
         }
 
-        private static void AssignRisk(List<CleanItem> list)
+        internal static void AssignRisk(List<CleanItem> list)
         {
             foreach (CleanItem it in list)
             {
@@ -1435,6 +1487,19 @@ namespace DiskMate
                         it.Risk = 1;
                         it.Impact = "清除网页缓存。书签、密码、登录状态不受影响；离线网页和部分图片需要重新加载。";
                         it.Advice = "先完全退出浏览器再清，否则被占用的文件会被跳过。";
+                        break;
+                    case "appcache-im":
+                    case "appcache-browser":
+                    case "appcache-ide":
+                    case "appcache-media":
+                        it.Risk = 1;
+                        it.Impact = "只清理白名单里的缓存目录，聊天记录、账号数据、配置与工程文件都不在其中。对应程序下次启动会按需重建缓存。";
+                        it.Advice = "建议先退出对应应用再清，否则被占用的文件会被跳过。";
+                        break;
+                    case "winupdate":
+                        it.Risk = 1;
+                        it.Impact = "删除已下载但尚未安装的更新包，Windows 会在需要时重新下载；不影响已装好的更新，也无法卸载更新。";
+                        it.Advice = "系统正在安装更新时不要清；空间紧张时清这一项通常能释放 1 GB 以上。";
                         break;
                     case "drivers":
                         it.Risk = 1;

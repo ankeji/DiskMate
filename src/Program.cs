@@ -35,6 +35,7 @@ namespace DiskMate
             string outPath = null;
             bool featureProbe = false;
             bool announceProbe = false;
+            string autoClean = null;
             string buildInfo = null;   // "--buildinfo" 打印到控制台；"--buildinfo=file" 同时写文件（CI 校验用）
             foreach (string a in args)
             {
@@ -71,8 +72,17 @@ namespace DiskMate
                 else if (a.StartsWith("--feedbackpage=", StringComparison.OrdinalIgnoreCase)) fbPageShot = a.Substring("--feedbackpage=".Length);
                 else if (a.StartsWith("--feedbackdialog=", StringComparison.OrdinalIgnoreCase)) fbDialogShot = a.Substring("--feedbackdialog=".Length);
                 else if (a.StartsWith("--fbsubmit=", StringComparison.OrdinalIgnoreCase)) fbSubmitTest = a.Substring("--fbsubmit=".Length);
+                else if (a.StartsWith("--autoclean=", StringComparison.OrdinalIgnoreCase)) autoClean = a.Substring("--autoclean=".Length);
                 else if (string.Equals(a, "--bigprobe", StringComparison.OrdinalIgnoreCase)) bigProbe = true;
                 else if (!a.StartsWith("--")) outPath = a;
+            }
+
+            if (autoClean != null)
+            {
+                UpdateService.Disabled = true;
+                try { Native.AttachConsole(-1); } catch { }
+                Console.WriteLine(AutoClean.Run(autoClean));
+                return;
             }
 
             if (bigProbe)

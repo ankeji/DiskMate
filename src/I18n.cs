@@ -1008,7 +1008,85 @@ item.hiber.impact|关闭休眠后不能使用「休眠」，同时「快速启�
 item.hiber.advice|不用休眠的机器可以关，随时能再打开。
 item.recycle.name|回收站
 item.recycle.impact|回收站里的文件将被永久删除，无法通过任何方式恢复。
-item.recycle.advice|清空前先打开回收站，确认里面没有你还在找的文件。";
+item.recycle.advice|清空前先打开回收站，确认里面没有你还在找的文件。
+item.appcache-im.name|即时通讯缓存
+item.appcache-im.note|QQ / 钉钉 / 飞书 / 企业微信的缓存目录，不含聊天记录与账号数据
+item.appcache-im.impact|只清理白名单里的缓存目录，聊天记录、账号数据、配置与工程文件都不在其中；应用下次启动会按需重建缓存。
+item.appcache-im.advice|建议先退出对应应用再清，否则被占用的文件会被跳过。
+item.appcache-browser.name|其它浏览器缓存
+item.appcache-browser.note|Firefox / Brave / Opera / Vivaldi 的网页缓存；书签、密码、登录状态不受影响
+item.appcache-browser.impact|只清理白名单里的缓存目录，书签、密码与登录状态不受影响；离线网页和部分图片需要重新加载。
+item.appcache-browser.advice|建议先完全退出浏览器再清，否则被占用的文件会被跳过。
+item.appcache-ide.name|编辑器与 IDE 缓存
+item.appcache-ide.note|VS Code / JetBrains / Android Studio 的缓存与旧日志，插件与项目设置不受影响
+item.appcache-ide.impact|只清理缓存与旧日志，插件、项目设置与代码都不在其中；下次启动会按需重建，首次打开可能稍慢。
+item.appcache-ide.advice|建议先退出编辑器再清。
+item.appcache-media.name|游戏与媒体缓存
+item.appcache-media.note|Steam / Epic / Adobe / 剪映的下载与媒体缓存，已安装的游戏和工程文件不受影响
+item.appcache-media.impact|只清理下载缓存与媒体缓存，已安装的游戏、工程和素材文件都不在其中；需要时会重新生成。
+item.appcache-media.advice|建议先退出对应程序再清。
+item.winupdate.name|Windows 更新下载缓存
+item.winupdate.note|已下载但尚未安装的更新包，系统会在需要时重新下载
+item.winupdate.impact|删除已下载但尚未安装的更新包，Windows 会在需要时重新下载；不影响已装好的更新，也无法卸载更新。
+item.winupdate.advice|系统正在安装更新时不要清；空间紧张时清这一项通常能释放 1 GB 以上。
+lock.title|有程序正在占用缓存文件
+lock.ask|检测到 {0} 正在运行，被占用的文件会被跳过。要不要先关闭这些程序再清理？
+lock.ok|关闭并继续
+lock.skipped|已取消清理，未产生任何修改
+trend.first|首次扫描，下次就能看到空间变化趋势
+trend.same|与上次扫描基本持平
+trend.down|比上次少 {0}
+trend.up|比上次多 {0}，主要来自 {1}
+trend.upPlain|比上次多 {0}
+trend.who2|{0}、{1}
+log.report|复制清理报告
+log.reportOk|最近一次清理报告已复制
+log.reportNone|还没有清理报告，先清一次再试
+big.locked|有 {0} 个文件没删掉，可能正被 {1} 占用；关闭后重试
+big.lockedNoProc|有 {0} 个文件没删掉（被占用或无权限）
+nav.tools|空间分析
+page.tools.sub|目录大小排行、重复文件、无人值守清理与排除规则
+tools.tab.space|空间分布
+tools.tab.dup|重复文件
+tools.tab.auto|无人值守
+tools.tab.excl|排除规则
+tools.space.idle|选盘符与层级，点「开始分析」；单击条目可在资源管理器打开，列表可滚动
+tools.dup.idle|选盘符与最小体积，点「开始查找」；每组默认保留第一个副本
+tools.auto.idle|只清低风险项，不弹窗、不联网
+tools.excl.idle|每行一个目录，扫描、清理、空间分析与重复文件查找都会跳过
+tools.running|正在处理，再点一次按钮可停止
+tools.progress|已检查 {0} 个文件 / 目录 {1}
+tools.space.d1|1 层目录
+tools.space.d2|2 层目录
+tools.space.d3|3 层目录
+tools.space.run|开始分析
+tools.space.done|共 {0} 个目录，单击任意条目可打开（可滚动查看全部）
+tools.space.none|没有可统计的目录
+tools.space.empty|点「开始分析」查看目录大小排行
+tools.dup.run|开始查找
+tools.dup.delete|删除选中
+tools.dup.colsize|大小
+tools.dup.colgroup|组
+tools.dup.colpath|路径
+tools.dup.done|{0} 组重复，可省 {1}
+tools.dup.none|没有找到重复文件
+tools.dup.delTitle|确认删除重复副本
+tools.dup.delAsk|把 {0} 个文件（{1}）移到回收站？每组保留的第一个副本默认不勾选。
+tools.dup.delOk|移到回收站
+tools.dup.deleted|已把 {0} 个文件移到回收站
+tools.auto.dry|试运行一次
+tools.auto.copy|复制计划任务命令
+tools.auto.script|生成任务脚本
+tools.auto.copied|命令已复制，粘贴到管理员命令行执行
+tools.auto.scriptFail|脚本生成失败
+tools.auto.info|--autoclean=low 只清低风险目录项，不弹窗、不登录、不联网，结果写到本机 logs 下的 autoclean.log。复制命令或生成脚本后用管理员身份运行一次，即可注册每天 03:00 的计划任务。
+tools.auto.nolog|还没有自动清理记录，点「试运行一次」看看会清什么（不会删除）。
+tools.auto.dryDone|试运行完成，没有删除任何文件
+tools.excl.browse|添加目录…
+tools.excl.save|保存规则
+tools.excl.pick|选择要排除的目录
+tools.excl.count|当前生效 {0} 条
+tools.excl.saved|排除规则已保存";
 
         // ============================================================ 繁體中文
         private const string ZhTw =
@@ -1237,7 +1315,85 @@ item.hiber.impact|關閉休眠後無法使用「休眠」，同時「快速啟�
 item.hiber.advice|不用休眠的機器可以關，隨時能再開啟。
 item.recycle.name|資源回收筒
 item.recycle.impact|資源回收筒裡的檔案將被永久刪除，無法透過任何方式復原。
-item.recycle.advice|清空前先開啟資源回收筒，確認裡面沒有你還在找的檔案。";
+item.recycle.advice|清空前先開啟資源回收筒，確認裡面沒有你還在找的檔案。
+item.appcache-im.name|即時通訊快取
+item.appcache-im.note|QQ / 釘釘 / 飛書 / 企業微信的快取目錄，不含聊天記錄與帳號資料
+item.appcache-im.impact|只清理白名單裡的快取目錄，聊天記錄、帳號資料、設定與專案檔都不在其中；應用程式下次啟動會依需求重建快取。
+item.appcache-im.advice|建議先結束對應應用程式再清，否則被佔用的檔案會被略過。
+item.appcache-browser.name|其它瀏覽器快取
+item.appcache-browser.note|Firefox / Brave / Opera / Vivaldi 的網頁快取；書籤、密碼、登入狀態不受影響
+item.appcache-browser.impact|只清理白名單裡的快取目錄，書籤、密碼與登入狀態不受影響；離線網頁和部分圖片需要重新載入。
+item.appcache-browser.advice|建議先完全結束瀏覽器再清，否則被佔用的檔案會被略過。
+item.appcache-ide.name|編輯器與 IDE 快取
+item.appcache-ide.note|VS Code / JetBrains / Android Studio 的快取與舊日誌，外掛與專案設定不受影響
+item.appcache-ide.impact|只清理快取與舊日誌，外掛、專案設定與程式碼都不在其中；下次啟動會依需求重建，首次開啟可能稍慢。
+item.appcache-ide.advice|建議先結束編輯器再清。
+item.appcache-media.name|遊戲與媒體快取
+item.appcache-media.note|Steam / Epic / Adobe / 剪映的下載與媒體快取，已安裝的遊戲和專案檔不受影響
+item.appcache-media.impact|只清理下載快取與媒體快取，已安裝的遊戲、專案和素材檔都不在其中；需要時會重新產生。
+item.appcache-media.advice|建議先結束對應程式再清。
+item.winupdate.name|Windows 更新下載快取
+item.winupdate.note|已下載但尚未安裝的更新套件，系統會在需要時重新下載
+item.winupdate.impact|刪除已下載但尚未安裝的更新套件，Windows 會在需要時重新下載；不影響已裝好的更新，也無法解除安裝更新。
+item.winupdate.advice|系統正在安裝更新時不要清；空間緊張時清這一項通常能釋放 1 GB 以上。
+lock.title|有程式正在佔用快取檔案
+lock.ask|偵測到 {0} 正在執行，被佔用的檔案會被略過。要不要先關閉這些程式再清理？
+lock.ok|關閉並繼續
+lock.skipped|已取消清理，未產生任何修改
+trend.first|首次掃描，下次就能看到空間變化趨勢
+trend.same|與上次掃描基本持平
+trend.down|比上次少 {0}
+trend.up|比上次多 {0}，主要來自 {1}
+trend.upPlain|比上次多 {0}
+trend.who2|{0}、{1}
+log.report|複製清理報告
+log.reportOk|最近一次清理報告已複製
+log.reportNone|還沒有清理報告，先清一次再試
+big.locked|有 {0} 個檔案沒刪掉，可能正被 {1} 佔用；關閉後重試
+big.lockedNoProc|有 {0} 個檔案沒刪掉（被佔用或無權限）
+nav.tools|空間分析
+page.tools.sub|目錄大小排行、重複檔案、無人值守清理與排除規則
+tools.tab.space|空間分佈
+tools.tab.dup|重複檔案
+tools.tab.auto|無人值守
+tools.tab.excl|排除規則
+tools.space.idle|選磁碟與層級，點「開始分析」；單擊項目可在檔案總管開啟，清單可捲動
+tools.dup.idle|選磁碟與最小體積，點「開始尋找」；每組預設保留第一個副本
+tools.auto.idle|只清低風險項目，不彈窗、不連網
+tools.excl.idle|每行一個目錄，掃描、清理、空間分析與重複檔案尋找都會跳過
+tools.running|正在處理，再點一次按鈕可停止
+tools.progress|已檢查 {0} 個檔案 / 目錄 {1}
+tools.space.d1|1 層目錄
+tools.space.d2|2 層目錄
+tools.space.d3|3 層目錄
+tools.space.run|開始分析
+tools.space.done|共 {0} 個目錄，單擊任意項目可開啟（可捲動查看全部）
+tools.space.none|沒有可統計的目錄
+tools.space.empty|點「開始分析」查看目錄大小排行
+tools.dup.run|開始尋找
+tools.dup.delete|刪除選取
+tools.dup.colsize|大小
+tools.dup.colgroup|組
+tools.dup.colpath|路徑
+tools.dup.done|{0} 組重複，可省 {1}
+tools.dup.none|沒有找到重複檔案
+tools.dup.delTitle|確認刪除重複副本
+tools.dup.delAsk|把 {0} 個檔案（{1}）移到資源回收筒？每組保留的第一個副本預設不勾選。
+tools.dup.delOk|移到資源回收筒
+tools.dup.deleted|已把 {0} 個檔案移到資源回收筒
+tools.auto.dry|試跑一次
+tools.auto.copy|複製排程命令
+tools.auto.script|產生排程腳本
+tools.auto.copied|命令已複製，貼到管理員命令列執行
+tools.auto.scriptFail|腳本產生失敗
+tools.auto.info|--autoclean=low 只清低風險目錄項，不彈窗、不登入、不連網，結果寫到本機 logs 下的 autoclean.log。複製命令或產生腳本後以管理員身分執行一次，即可註冊每天 03:00 的排程工作。
+tools.auto.nolog|還沒有自動清理紀錄，點「試跑一次」看看會清什麼（不會刪除）。
+tools.auto.dryDone|試跑完成，沒有刪除任何檔案
+tools.excl.browse|新增目錄…
+tools.excl.save|儲存規則
+tools.excl.pick|選擇要排除的目錄
+tools.excl.count|目前生效 {0} 條
+tools.excl.saved|排除規則已儲存";
 
         // ============================================================ English
         private const string En =
@@ -1466,6 +1622,84 @@ item.hiber.impact|Disables Hibernate and Fast Startup, so booting takes a few se
 item.hiber.advice|Fine on desktops that never hibernate; reversible at any time.
 item.recycle.name|Recycle Bin
 item.recycle.impact|Files in the Recycle Bin are deleted permanently and cannot be recovered.
-item.recycle.advice|Open the Recycle Bin first and make sure nothing there is still needed.";
+item.recycle.advice|Open the Recycle Bin first and make sure nothing there is still needed.
+item.appcache-im.name|Messaging app caches
+item.appcache-im.note|Cache folders of QQ, DingTalk, Lark and WeCom; chat history and account data are excluded
+item.appcache-im.impact|Only whitelisted cache folders are cleaned. Chat history, account data, settings and project files are never included; apps rebuild the cache on next launch.
+item.appcache-im.advice|Close the apps first, otherwise locked files are skipped.
+item.appcache-browser.name|Other browser caches
+item.appcache-browser.note|Web caches of Firefox, Brave, Opera and Vivaldi; bookmarks, passwords and sign-in state are untouched
+item.appcache-browser.impact|Only whitelisted cache folders are cleaned. Bookmarks, passwords and sign-in state are untouched; offline pages and some images need a reload.
+item.appcache-browser.advice|Close the browser completely first, otherwise locked files are skipped.
+item.appcache-ide.name|Editor and IDE caches
+item.appcache-ide.note|Caches and old logs of VS Code, JetBrains and Android Studio; extensions and project settings are untouched
+item.appcache-ide.impact|Only caches and old logs are cleaned. Extensions, project settings and source files are never included; the first launch after cleaning may be a bit slower.
+item.appcache-ide.advice|Close the editor first.
+item.appcache-media.name|Game and media caches
+item.appcache-media.note|Download and media caches of Steam, Epic, Adobe and CapCut; installed games and project files are untouched
+item.appcache-media.impact|Only download and media caches are cleaned. Installed games, projects and source assets are never included; they are regenerated when needed.
+item.appcache-media.advice|Close the corresponding app first.
+item.winupdate.name|Windows Update download cache
+item.winupdate.note|Update packages downloaded but not installed yet; Windows re-downloads them when needed
+item.winupdate.impact|Removes downloaded-but-not-installed update packages; Windows re-downloads them when needed. Already installed updates are unaffected and cannot be uninstalled this way.
+item.winupdate.advice|Do not clean while Windows is installing updates. Usually frees 1 GB or more when space is tight.
+lock.title|An app is holding cache files
+lock.ask|{0} is running, so locked files would be skipped. Close these apps before cleaning?
+lock.ok|Close and continue
+lock.skipped|Cleaning cancelled, nothing was changed
+trend.first|First scan - the next one will show how space changed
+trend.same|About the same as last scan
+trend.down|{0} less than last scan
+trend.up|{0} more than last scan, mostly from {1}
+trend.upPlain|{0} more than last scan
+trend.who2|{0}, {1}
+log.report|Copy cleanup report
+log.reportOk|Latest cleanup report copied
+log.reportNone|No cleanup report yet - run a cleanup first
+big.locked|{0} files could not be deleted, possibly held by {1}; close them and retry
+big.lockedNoProc|{0} files could not be deleted (locked or no permission)
+nav.tools|Space analysis
+page.tools.sub|Directory sizes, duplicates, unattended cleanup and exclusions
+tools.tab.space|Space map
+tools.tab.dup|Duplicates
+tools.tab.auto|Auto clean
+tools.tab.excl|Exclusions
+tools.space.idle|Pick a drive and depth, then Start. Click a row to open it in Explorer; the list scrolls.
+tools.dup.idle|Pick a drive and minimum size, then Find. The first copy in each group is kept.
+tools.auto.idle|Low-risk items only, no dialogs and no network calls
+tools.excl.idle|One directory per line. Scan, cleanup, space map and duplicate search all skip them.
+tools.running|Working - click the button again to stop
+tools.progress|{0} files checked / {1} dirs
+tools.space.d1|Depth 1
+tools.space.d2|Depth 2
+tools.space.d3|Depth 3
+tools.space.run|Start analysis
+tools.space.done|{0} directories - click any row to open (scroll for the full list)
+tools.space.none|No directories to measure
+tools.space.empty|Click Start analysis to see the directory size ranking
+tools.dup.run|Find duplicates
+tools.dup.delete|Delete selected
+tools.dup.colsize|Size
+tools.dup.colgroup|Group
+tools.dup.colpath|Path
+tools.dup.done|{0} duplicate groups, {1} reclaimable
+tools.dup.none|No duplicates found
+tools.dup.delTitle|Delete duplicate copies
+tools.dup.delAsk|Move {0} files ({1}) to the Recycle Bin? The first copy of each group is never checked by default.
+tools.dup.delOk|Move to Recycle Bin
+tools.dup.deleted|Moved {0} files to the Recycle Bin
+tools.auto.dry|Dry run
+tools.auto.copy|Copy task command
+tools.auto.script|Write task script
+tools.auto.copied|Command copied - paste it into an admin command prompt
+tools.auto.scriptFail|Could not write the script
+tools.auto.info|--autoclean=low clears only low-risk directories, with no windows, no login and no network calls. Results go to autoclean.log in the local logs folder. Copy the command or write the script, then run it once as admin to register a daily 03:00 task.
+tools.auto.nolog|No auto-clean log yet. Use Dry run to preview what would be cleaned (nothing is deleted).
+tools.auto.dryDone|Dry run finished - nothing was deleted
+tools.excl.browse|Add a folder...
+tools.excl.save|Save rules
+tools.excl.pick|Choose a folder to exclude
+tools.excl.count|{0} rules active
+tools.excl.saved|Exclusion rules saved";
     }
 }

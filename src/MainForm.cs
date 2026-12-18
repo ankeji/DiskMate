@@ -97,8 +97,12 @@ namespace DiskMate
         private int phase = -1;
         private bool busy;
         private volatile bool scanCancel;
+        /// <summary>静态扫描取消标志：AddDir 被改成静态方法后，无人值守清理也能复用同一套扫描步骤。</summary>
+        internal static volatile bool StaticCancel;
         private int scanTotal;
         private DateTime? lastScanAt;
+        /// <summary>本次扫描相对上一次的变化，显示在结果页顶部「上次扫描」旁边。</summary>
+        private string trendText = "";
 
         private static readonly long[] BigThresholds = { 100L << 20, 200L << 20, 500L << 20, 1024L << 20 };
 
@@ -130,6 +134,7 @@ namespace DiskMate
             BuildLogPage();
             BuildWeChatPage();
             BuildFeedbackPage();
+            BuildToolsPage();
             RefreshDrives();
 
             ShowPage(0);
@@ -218,6 +223,11 @@ namespace DiskMate
             // 问题反馈：独立页面，列出所有人的反馈与处理状态，也能自己提交
             navContact = MakeNav(I18n.T("contact.btn"), "chat");
             navContact.Click += delegate { ShowPage(4); };
+
+            // 空间分析：目录大小排行 / 重复文件 / 无人值守 / 排除规则，纯本地工具
+            navTools = MakeNav(I18n.T("nav.tools"), "sliders");
+            navTools.Tag = "nav.tools";
+            navTools.Click += delegate { ShowPage(5); };
 
             btnLang = new FlatButton();
             btnLang.Kind = BtnKind.Secondary;
@@ -359,6 +369,7 @@ namespace DiskMate
             pageLog = new Panel(); pageLog.Dock = DockStyle.Fill; pageLog.BackColor = Theme.Bg; pageLog.Visible = false; content.Controls.Add(pageLog);
             pageWechat = new Panel(); pageWechat.Dock = DockStyle.Fill; pageWechat.BackColor = Theme.Bg; pageWechat.Visible = false; content.Controls.Add(pageWechat);
             pageFeedback = new Panel(); pageFeedback.Dock = DockStyle.Fill; pageFeedback.BackColor = Theme.Bg; pageFeedback.Visible = false; content.Controls.Add(pageFeedback);
+            pageTools = new Panel(); pageTools.Dock = DockStyle.Fill; pageTools.BackColor = Theme.Bg; pageTools.Visible = false; content.Controls.Add(pageTools);
 
             LayoutSidebar();
             mainHost.Resize += delegate { LayoutMain(); };
@@ -411,12 +422,12 @@ namespace DiskMate
 
         private void LayoutSidebar()
         {
-            if (sidebar == null || navClean == null || navBig == null || navLog == null || navWechat == null || navContact == null) return;
+            if (sidebar == null || navClean == null || navBig == null || navLog == null || navWechat == null || navContact == null || navTools == null) return;
             if (dmC == null || dmD == null || lblAdmin == null || lblVersion == null) return;
 
             int y = Theme.P(98);
-            // 显示顺序：清理体检 → 微信专清 → 大文件 → 日志 → 问题反馈（页面索引不变）
-            NavItem[] navs = { navClean, navWechat, navBig, navLog, navContact };
+            // 显示顺序：清理体检 → 微信专清 → 大文件 → 空间分析 → 日志 → 问题反馈（页面索引不变）
+            NavItem[] navs = { navClean, navWechat, navBig, navTools, navLog, navContact };
             foreach (NavItem n in navs)
             {
                 n.Location = new Point(Theme.P(0), y);
@@ -572,14 +583,17 @@ namespace DiskMate
             pageLog.Visible = idx == 2;
             pageWechat.Visible = idx == 3;
             pageFeedback.Visible = idx == 4;
+            pageTools.Visible = idx == 5;
 
             navClean.Active = idx == 0;
             navBig.Active = idx == 1;
             navLog.Active = idx == 2;
             navWechat.Active = idx == 3;
             if (navContact != null) navContact.Active = idx == 4;
+            if (navTools != null) navTools.Active = idx == 5;
             navClean.Invalidate(); navBig.Invalidate(); navLog.Invalidate(); navWechat.Invalidate();
             if (navContact != null) navContact.Invalidate();
+            if (navTools != null) navTools.Invalidate();
 
             string titleKey, subKey;
             switch (idx)
@@ -600,6 +614,10 @@ namespace DiskMate
                     titleKey = "nav.feedback";
                     subKey = "page.feedback.sub";
                     break;
+                case 5:
+                    titleKey = "nav.tools";
+                    subKey = "page.tools.sub";
+                    break;
                 default:
                     titleKey = "nav.log";
                     subKey = "page.log.sub";
@@ -607,6 +625,7 @@ namespace DiskMate
             }
             lblPageTitle.Text = I18n.T(titleKey);
             lblPageSub.Text = I18n.T(subKey);
+            if (idx == 0) UpdateTrendText();
             if (idx == 4) RefreshFeedback(false);
             RefreshDrives();
         }
@@ -691,6 +710,8 @@ namespace DiskMate
             if (navLog != null) navLog.Invalidate();
             if (navContact != null) { navContact.Text = I18n.T("contact.btn"); navContact.Invalidate(); }
             if (navWechat != null) { navWechat.Text = I18n.T("wechat.btn"); navWechat.Invalidate(); }
+            if (navTools != null) { navTools.Text = I18n.T("nav.tools"); navTools.Invalidate(); }
+            RetextTools();
             if (btnLang != null) btnLang.Text = LangText();
             UpdateButtonText();
             FitToolbarButtons();
@@ -700,6 +721,7 @@ namespace DiskMate
             if (lblEmpty != null) lblEmpty.Text = all.Count == 0 ? I18n.T("empty.none") : I18n.T("empty.filter");
             if (btnSelectLow != null) btnSelectLow.Text = I18n.T("btn.selectLow");
             if (btnSelectNone != null) btnSelectNone.Text = I18n.T("btn.selectNone");
+            FitLogReportButton();
             if (btnBigScan != null && !bigRunning) btnBigScan.Text = I18n.T("big.btn");
             if (btnBigPause != null) btnBigPause.Text = I18n.T(bigPaused ? "big.resume" : "big.pause");
             if (lblBigHint != null && lvBig != null && lvBig.Items.Count == 0) lblBigHint.Text = I18n.T("big.idle");
@@ -752,6 +774,9 @@ namespace DiskMate
                 lvBig.Columns[1].Text = I18n.T("big.colpath");
             }
             foreach (CleanItem it in all) LocalizeItem(it);
+            // 趋势文字里带了清理项名称，切换语言后要重新按新语言算一遍
+            if (!string.IsNullOrEmpty(trendText) && all.Count > 0)
+                trendText = ScanHistory.Trend(all, TotalSize());
 
             ShowPage(activePage);
             if (phase == 1)
@@ -874,6 +899,20 @@ namespace DiskMate
                 lblLastScan.Text = I18n.F("lastScan.prefix", lastScanAt.Value.ToString("HH:mm"));
             else
                 lblLastScan.Text = I18n.T("lastScan.none");
+            UpdateTrendText();
+        }
+
+        /// <summary>
+        /// 结果页的副标题平时是页面说明，扫描完成后换成"比上次多了多少、主要来自谁"。
+        /// 复用已有的一行文字，不新增控件，也就不会挤到右侧的按钮区。
+        /// </summary>
+        private void UpdateTrendText()
+        {
+            if (lblPageSub == null) return;
+            if (activePage == 0 && phase == 1 && !string.IsNullOrEmpty(trendText))
+                lblPageSub.Text = trendText;
+            else if (activePage == 0)
+                lblPageSub.Text = I18n.T("page.clean.sub");
         }
 
         private void ShowBanner(BannerKind kind, string text, int seconds)
@@ -952,6 +991,7 @@ namespace DiskMate
             ShowPhase(0);
             busy = true;
             scanCancel = false;
+            StaticCancel = false;
             lblScanTitle.Text = I18n.T("scan.title");
             lblScanStep.Text = I18n.T("scan.preparing");
             lblScanCount.Text = "";
@@ -1014,7 +1054,10 @@ namespace DiskMate
                     search.Clear();
                     cardLow.Selected = false; cardMid.Selected = false; cardHigh.Selected = false;
                     cardTotal.Selected = false;
-                    lastScanAt = DateTime.Now; UpdateLastScanText();
+                    lastScanAt = DateTime.Now;
+                    trendText = ScanHistory.Trend(all, TotalSize());
+                    ScanHistory.Append(all, TotalSize());
+                    UpdateLastScanText();
                     BindItems();
                     RefreshStats();
                     ShowPhase(1);
@@ -1029,22 +1072,24 @@ namespace DiskMate
         private void CancelScan()
         {
             scanCancel = true;
+            StaticCancel = true;
             lblScanStep.Text = I18n.T("scan.cancelling");
             btnCancelScan.Enabled = false;
         }
 
-        private void AddDir(List<CleanItem> list, string key, string name, string cat, string[] dirs, string note)
+        internal static void AddDir(List<CleanItem> list, string key, string name, string cat, string[] dirs, string note, string[] processes = null)
         {
             if (dirs == null) return;
+            dirs = Exclusions.Filter(dirs);   // 排除规则：用户不想碰的目录永远不进清理清单
             long total = 0, blockedBytes = 0;
             int blocked = 0;
             var valid = new List<string>();
             foreach (string d in dirs)
             {
-                if (scanCancel) throw new OperationCanceledException();
+                if (StaticCancel) throw new OperationCanceledException();
                 if (string.IsNullOrEmpty(d) || !Directory.Exists(d)) continue;
                 // 只统计"现在就能删"的大小，被占用的文件不计入（否则会出现显示 100 MB、清理释放 0）
-                Engine.FreeStat fs = Engine.Measurable(d, delegate { return scanCancel; });
+                Engine.FreeStat fs = Engine.Measurable(d, delegate { return StaticCancel; });
                 if (fs.Free <= 0)
                 {
                     blockedBytes += fs.BlockedBytes;
@@ -1065,6 +1110,7 @@ namespace DiskMate
                 Name = name,
                 Category = cat,
                 Targets = valid.ToArray(),
+                Processes = processes ?? new string[0],
                 Size = total,
                 Note = note,
                 Kind = "dir"
@@ -1141,6 +1187,24 @@ namespace DiskMate
             {
                 ShowBanner(BannerKind.Warn, I18n.T("toast.pickNone"), 6);
                 return;
+            }
+            // 清理前统一检查占用进程：浏览器缓存、应用缓存都挂了 Processes，
+            // 微信专清则在删不掉时单独询问，两条路径共用 LockGuard 的进程检测。
+            string[] running = LockGuard.Running(LockGuard.ProcessesOf(chosen));
+            if (running.Length > 0)
+            {
+                string who = LockGuard.Describe(running);
+                if (MessageDialog.Ask(this, I18n.T("lock.title"),
+                        I18n.F("lock.ask", who), I18n.T("lock.ok"), true))
+                {
+                    int killed = LockGuard.Kill(running);
+                    Log("清理前结束占用进程 " + killed + " 个：" + who);
+                }
+                else
+                {
+                    ShowBanner(BannerKind.Warn, I18n.T("lock.skipped"), 6);
+                    return;
+                }
             }
             if (!ConfirmDialog.ShowClean(this, chosen, total, mid, high)) return;
 
@@ -1231,6 +1295,9 @@ namespace DiskMate
                     Log(string.Format("清理完成：释放 {0}，可用空间增加 {1}", Theme.Fmt(freed), Theme.Fmt(delta)));
                     ShowBanner(BannerKind.Success,
                         I18n.F("toast.cleanDone", Theme.Fmt(freed), Theme.Fmt(delta)), 12);
+                    string rp = ScanHistory.SaveReport(
+                        CleanReport.Build(chosen, freedEach, freed, delta, log.ToString()), logDir);
+                    if (rp.Length > 0) Log("清理报告：" + rp);
                     Session.PingActivity("clean");   // 用了一次清理，记一次活跃
                     if (freed > 0) DonateDialog.ShowDone(this);   // 清理完成后引导捐赠，点“我已捐赠”关闭
                 });

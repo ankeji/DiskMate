@@ -23,6 +23,8 @@ namespace DiskMate
         public string Category = "";
         public int Count;
         public string[] Targets = new string[0];
+        /// <summary>可能占用这些目录的进程名（不含 .exe），清理前用来提示关闭。</summary>
+        public string[] Processes = new string[0];
         public long Size;
         public string Note = "";
         public string Kind = "dir";     // dir | recycle | drivers | hiber
@@ -1124,22 +1126,8 @@ namespace DiskMate
         /// <summary>结束微信相关进程，返回结束掉的个数</summary>
         public static int KillWeChatProcesses()
         {
-            int n = 0;
-            foreach (string name in WeChatProcessNames)
-            {
-                System.Diagnostics.Process[] ps;
-                try { ps = System.Diagnostics.Process.GetProcessesByName(name); }
-                catch { continue; }
-
-                foreach (System.Diagnostics.Process p in ps)
-                {
-                    try { p.Kill(); n++; }
-                    catch { }
-                    finally { try { p.Dispose(); } catch { } }
-                }
-            }
-            try { System.Threading.Thread.Sleep(500); } catch { }
-            return n;
+            // 进程检测/结束统一走 LockGuard，清理体检与微信专清共用一套实现
+            return LockGuard.Kill(WeChatProcessNames);
         }
 
         /// <summary>当前有没有微信在跑</summary>

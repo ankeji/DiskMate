@@ -246,7 +246,7 @@ api.base=http://192.168.1.10:8099
 
 ```
 DiskMate.exe --buildinfo
-version=1.1.3
+version=1.1.4
 channel=prod
 api=https://c.softinstall.top
 ```
@@ -415,6 +415,17 @@ case "mycache":
 - 更新只覆盖 exe 本体，`settings.ini` / 日志 / 用户数据都保留
 
 ## 十四、更新日志
+
+### v1.1.4（2026-12-18）
+
+- **新增「空间分析」页**：空间分布（目录大小排行，列表可滚动、单击打开）、重复文件（三级哈希比对、回收站删除）、无人值守（`--autoclean=low|dry` + 任务计划）、排除规则（`settings.ini` 的 `exclude.paths`，全功能生效）
+- **通用应用缓存扫描器**：QQ / 钉钉 / 飞书 / 企业微信 / 其它浏览器 / VS Code / JetBrains / 游戏与媒体缓存白名单，并补上 `SoftwareDistribution\Download` 更新下载缓存；新项中风险、默认不勾选
+- **占用进程守卫**：清理体检确认前提示关闭浏览器等占用进程；大文件删除失败只诊断、不杀进程
+- **扫描历史趋势与清理报告**：本机 `history.txt` 记录每次扫描，结果页显示「比上次多 X，主要来自 Y」；清理后生成结构化报告，日志页可一键复制
+- 微信收款码更新为「两钱十八钱五 (**吉)」，赞助弹窗与文档截图同步；简繁英全量文案
+- 新功能全部纯本地、不要求登录，沿用「先扫给你看、由你勾选、只删进回收站」
+
+完整说明见 [docs/release-notes-v1.1.4.md](docs/release-notes-v1.1.4.md)。
 
 ### v1.1.3（2026-12-08）
 
